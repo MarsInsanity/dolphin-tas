@@ -81,8 +81,19 @@ jobs:
         working-directory: Source/Android
         run: ./gradlew assembleDebug -Pandroid.injected.build.abi=arm64-v8a
 
+      # Building for a single ABI moves the APK out of outputs/apk/, so look for it.
+      - name: Collect the APK
+        run: |
+          find Source/Android/app/build -name '*.apk' -path '*debug*' -print
+          apk=$(find Source/Android/app/build -name '*.apk' -path '*debug*' -printf '%T@ %p\n' \
+            | sort -rn | head -n 1 | cut -d' ' -f2-)
+          if [ -z "$apk" ]; then echo "No debug APK was built."; exit 1; fi
+          mkdir -p apk-out
+          cp "$apk" apk-out/dolphin-tas-debug-arm64.apk
+          ls -l apk-out
+
       - uses: actions/upload-artifact@v7
         with:
           name: dolphin-tas-debug-arm64
-          path: Source/Android/app/build/outputs/apk/debug/*.apk
+          path: apk-out/dolphin-tas-debug-arm64.apk
           if-no-files-found: error
